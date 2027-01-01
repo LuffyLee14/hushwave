@@ -44,6 +44,8 @@
     downloadAllBtn: $('downloadAllBtn'),
     downloadAllLabel: $('downloadAllLabel'),
     downloadOneBtn: $('downloadOneBtn'),
+    reelBtn: $('reelBtn'),
+    reelLabel: $('reelLabel'),
     shareBtn: $('shareBtn'),
     shareLabel: $('shareLabel'),
     copyCaptionBtn: $('copyCaptionBtn'),
@@ -415,9 +417,10 @@
 
     els.prevBtn.disabled = !has || state.slide === 0;
     els.nextBtn.disabled = !has || state.slide >= count - 1;
-    els.downloadOneBtn.disabled = !has;
-    els.downloadAllBtn.disabled = !has || downloadingAll;
-    els.shareBtn.disabled = !has;
+    els.downloadOneBtn.disabled = !has || reelBusy;
+    els.downloadAllBtn.disabled = !has || downloadingAll || reelBusy;
+    els.shareBtn.disabled = !has || reelBusy;
+    if (els.reelBtn) els.reelBtn.disabled = !has || reelBusy || downloadingAll;
     els.downloadAllLabel.textContent = has ? 'Download ZIP (' + count + ')' : 'Download ZIP';
 
     if (has) {
@@ -535,7 +538,7 @@
 
   function setMode(mode) {
     if (mode !== 'auto' && mode !== 'custom') return;
-    if (mode === state.mode) return;
+    if (reelBusy || mode === state.mode) return;
     stopAllAudio();
     if (renderTimer) {
       clearTimeout(renderTimer);
@@ -592,7 +595,7 @@
 
   els.formatBtns.forEach(function (btn) {
     btn.addEventListener('click', function () {
-      if (downloadingAll) return;
+      if (downloadingAll || reelBusy) return;
       setFormat(btn.dataset.format);
     });
   });
@@ -1751,7 +1754,7 @@
 
   els.downloadOneBtn.addEventListener('click', async function () {
     const count = activeCount();
-    if (count === 0) return;
+    if (count === 0 || reelBusy) return;
     const btn = els.downloadOneBtn;
     btn.disabled = true;
     try {
@@ -1765,7 +1768,7 @@
   });
 
   els.downloadAllBtn.addEventListener('click', async function () {
-    if (downloadingAll || activeCount() === 0) return;
+    if (downloadingAll || reelBusy || activeCount() === 0) return;
     const Zip = window.HushwaveZip;
     if (!Zip) {
       showToast('ZIP support is not available in this browser.');
@@ -1778,6 +1781,7 @@
     const customCopy = mode === 'custom' ? state.customSlides.slice() : null;
     const btn = els.downloadAllBtn;
     btn.disabled = true;
+    if (els.reelBtn) els.reelBtn.disabled = true;
     btn.setAttribute('aria-busy', 'true');
     els.formatBtns.forEach(function (b) { b.disabled = true; });
     try {
@@ -1919,7 +1923,7 @@
   }
 
   els.shareBtn.addEventListener('click', async function () {
-    if (activeCount() === 0) return;
+    if (activeCount() === 0 || reelBusy) return;
     const btn = els.shareBtn;
     btn.disabled = true;
     btn.setAttribute('aria-busy', 'true');
@@ -1933,6 +1937,301 @@
       btn.disabled = activeCount() === 0;
     }
   });
+
+  /* ---------- reel export ---------- */
+
+  let reelBusy = false;
+
+  function reelMimeType() {
+    if (typeof MediaRecorder === 'undefined') return null;
+    const mp4 = [
+      'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+      'video/mp4;codecs=avc1.4D401F,mp4a.40.2',
+      'video/mp4;codecs=avc1.640028,mp4a.40.2',
+      'video/mp4;codecs=avc1.42E01E',
+      'video/mp4'
+    ];
+    for (let i = 0; i < mp4.length; i++) {
+      try {
+        if (MediaRecorder.isTypeSupported(mp4[i])) return { type: mp4[i], ext: 'mp4' };
+      } catch (_) { /* ignore */ }
+    }
+    const webm = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+    for (let i = 0; i < webm.length; i++) {
+      try {
+        if (MediaRecorder.isTypeSupported(webm[i])) return { type: webm[i], ext: 'webm' };
+      } catch (_) { /* ignore */ }
+    }
+    return null;
+  }
+
+  function reelUserError(message) {
+    const err = new Error(message);
+    err.userFacing = true;
+    return err;
+  }
+
+  async function decodeReelAudio(ctx, url) {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('Could not read the audio for the Reel.');
+    const data = await res.arrayBuffer();
+    return await ctx.decodeAudioData(data);
+  }
+
+  async function buildReelPlan() {
+    const fmt = H.getFormat('9x16');
+    const slides = [];
+    const audioParts = [];
+    let slideSeconds;
+    let totalSeconds;
+
+    if (state.mode === 'auto') {
+      if (!state.audio || state.audio.isDemo || !state.audio.url) {
+        throw reelUserError('Upload your track first to make a Reel with sound.');
+      }
+      if (H.ensureFonts) { try { await H.ensureFonts(); } catch (_) { /* ignore */ } }
+      for (let i = 0; i < H.SLIDES.length; i++) {
+        const c = document.createElement('canvas');
+        c.width = fmt.w;
+        c.height = fmt.h;
+        slides.push(c);
+      }
+      H.renderSlides({
+        artist: state.artist,
+        title: state.title,
+        line: state.line,
+        release: state.release,
+        handle: state.handle,
+        paletteId: state.paletteId,
+        variation: state.variation,
+        coverArt: state.coverArt ? { img: state.coverArt.img } : null,
+        artBg: state.artBg,
+        audio: state.audio
+      }, slides, '9x16');
+      const trackDuration = Number(state.audio.duration) || 0;
+      totalSeconds = Math.min(15, Math.max(5, trackDuration || 15));
+      slideSeconds = totalSeconds / slides.length;
+      audioParts.push({ at: 0, url: state.audio.url, length: totalSeconds });
+    } else {
+      if (!state.customSlides.length) throw reelUserError('Add images first to make a Reel.');
+      const hasAudio = state.customSlides.some(function (slide) {
+        return !!(slide.audio && slide.audio.url);
+      });
+      if (!hasAudio) throw reelUserError('Add a WAV or MP3 to a slide first to add sound to the Reel.');
+      slideSeconds = 3;
+      totalSeconds = slideSeconds * state.customSlides.length;
+      state.customSlides.forEach(function (slide, i) {
+        const c = document.createElement('canvas');
+        c.width = fmt.w;
+        c.height = fmt.h;
+        H.renderCustomSlide(c, slide.image.img);
+        slides.push(c);
+        if (slide.audio && slide.audio.url) {
+          audioParts.push({ at: i * slideSeconds, url: slide.audio.url, length: slideSeconds });
+        }
+      });
+    }
+
+    return { slides: slides, slideSeconds: slideSeconds, totalSeconds: totalSeconds, audioParts: audioParts };
+  }
+
+  function startReelTicker(onTick, intervalMs) {
+    let stopped = false;
+    let timer = null;
+    let worker = null;
+    let workerUrl = '';
+    function startTimer() {
+      timer = setInterval(function () { if (!stopped) onTick(); }, intervalMs);
+    }
+    function stopAll() {
+      if (stopped) return;
+      stopped = true;
+      if (timer) clearInterval(timer);
+      if (worker) {
+        try { worker.postMessage({ stop: true }); worker.terminate(); } catch (_) { /* ignore */ }
+        worker = null;
+      }
+      if (workerUrl) {
+        try { URL.revokeObjectURL(workerUrl); } catch (_) { /* ignore */ }
+        workerUrl = '';
+      }
+    }
+    if (typeof Worker !== 'undefined' && typeof Blob !== 'undefined' && typeof URL !== 'undefined' && URL.createObjectURL) {
+      try {
+        const src = 'var t=null;onmessage=function(e){if(e.data&&e.data.start){if(t)clearInterval(t);t=setInterval(function(){postMessage(1);},e.data.start);}else if(t){clearInterval(t);t=null;}};';
+        workerUrl = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+        worker = new Worker(workerUrl);
+        worker.onmessage = function () { if (!stopped) onTick(); };
+        worker.onerror = function () {
+          if (worker) { try { worker.terminate(); } catch (_) { /* ignore */ } worker = null; }
+          if (!stopped && !timer) startTimer();
+        };
+        worker.postMessage({ start: intervalMs });
+      } catch (_) {
+        worker = null;
+      }
+    }
+    if (!worker && !timer) startTimer();
+    return stopAll;
+  }
+
+  async function exportReel() {
+    if (reelBusy) return;
+    const count = activeCount();
+    if (count === 0) return;
+    const mime = reelMimeType();
+    if (!mime) {
+      showToast('This browser cannot record video. Try Chrome, Edge or Safari.');
+      return;
+    }
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) {
+      showToast('This browser cannot mix audio for the Reel.');
+      return;
+    }
+
+    reelBusy = true;
+    const btn = els.reelBtn;
+    const label = els.reelLabel;
+    if (label) label.textContent = 'Preparing Reel…';
+    updateSlideUI();
+    btn.setAttribute('aria-busy', 'true');
+
+    let audioCtx = null;
+    let recorder = null;
+    let stream = null;
+    let recorderError = null;
+
+    try {
+      audioCtx = new AudioCtx();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(function () {});
+      const plan = await buildReelPlan();
+
+      const dest = audioCtx.createMediaStreamDestination();
+      const outRate = audioCtx.sampleRate;
+      const outFrames = Math.max(1, Math.ceil(outRate * plan.totalSeconds));
+      const mixed = audioCtx.createBuffer(2, outFrames, outRate);
+      const mixL = mixed.getChannelData(0);
+      const mixR = mixed.getChannelData(1);
+      for (let i = 0; i < plan.audioParts.length; i++) {
+        const part = plan.audioParts[i];
+        let buffer;
+        try {
+          buffer = await decodeReelAudio(audioCtx, part.url);
+        } catch (_) {
+          throw reelUserError('Could not read the audio for the Reel.');
+        }
+        const maxLen = Math.max(0, plan.totalSeconds - part.at);
+        const dur = Math.min(buffer.duration, part.length || maxLen, maxLen);
+        const startFrame = Math.round(part.at * outRate);
+        const frames = Math.min(outFrames - startFrame, Math.floor(dur * outRate));
+        if (frames <= 0) continue;
+        const srcL = buffer.getChannelData(0);
+        const srcR = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : srcL;
+        for (let j = 0; j < frames && startFrame + j < outFrames; j++) {
+          mixL[startFrame + j] += srcL[j];
+          mixR[startFrame + j] += srcR[j];
+        }
+      }
+      if (audioCtx.state === 'suspended') {
+        try { await audioCtx.resume(); } catch (_) { /* ignore */ }
+      }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 1080;
+      canvas.height = 1920;
+      const cctx = canvas.getContext('2d');
+      function drawSlide(index) {
+        cctx.fillStyle = '#121310';
+        cctx.fillRect(0, 0, canvas.width, canvas.height);
+        if (plan.slides[index]) cctx.drawImage(plan.slides[index], 0, 0);
+      }
+      drawSlide(0);
+
+      stream = canvas.captureStream(30);
+      dest.stream.getAudioTracks().forEach(function (track) { stream.addTrack(track); });
+
+      const options = { videoBitsPerSecond: 5000000, audioBitsPerSecond: 128000 };
+      if (mime.type) options.mimeType = mime.type;
+      recorder = new MediaRecorder(stream, options);
+      const chunks = [];
+      const stopped = new Promise(function (resolve) {
+        recorder.onstop = function () { resolve(new Blob(chunks, { type: mime.type.split(';')[0] })); };
+        recorder.onerror = function () { recorderError = new Error('Recording failed.'); };
+        recorder.ondataavailable = function (e) {
+          if (e.data && e.data.size) chunks.push(e.data);
+        };
+      });
+
+      const lead = 0.08;
+      const audioStart = audioCtx.currentTime + lead;
+      const audioSrc = audioCtx.createBufferSource();
+      audioSrc.buffer = mixed;
+      audioSrc.connect(dest);
+      audioSrc.start(audioStart, 0, plan.totalSeconds);
+
+      recorder.start();
+      const startedAt = performance.now();
+      const recordSeconds = plan.totalSeconds + lead + 0.05;
+      if (label) label.textContent = 'Making Reel… 0%';
+      showToast('Making the Reel. Keep this tab open.');
+
+      await new Promise(function (resolve) {
+        let lastPct = -1;
+        function tick() {
+          const elapsed = (performance.now() - startedAt) / 1000;
+          const index = Math.min(plan.slides.length - 1, Math.floor(elapsed / plan.slideSeconds));
+          drawSlide(index);
+          const pct = Math.min(100, Math.round((elapsed / recordSeconds) * 100));
+          if (pct !== lastPct) {
+            lastPct = pct;
+            if (label) label.textContent = 'Making Reel… ' + pct + '%';
+          }
+          if (recorderError || elapsed >= recordSeconds) {
+            stopTicker();
+            resolve();
+          }
+        }
+        const stopTicker = startReelTicker(tick, 33);
+        tick();
+      });
+
+      if (recorderError) {
+        try { recorder.stop(); } catch (_) { /* ignore */ }
+        throw recorderError;
+      }
+      recorder.stop();
+      const blob = await stopped;
+      if (!blob || !blob.size) throw new Error('The Reel came out empty. Try again.');
+
+      const filename = state.mode === 'auto'
+        ? 'hushwave-' + slug(state.title, 'track') + '-reel.' + mime.ext
+        : 'hushwave-your-slides-reel.' + mime.ext;
+      downloadBlob(blob, filename);
+      showToast(mime.ext === 'mp4'
+        ? 'Reel saved as MP4.'
+        : 'This browser made a WebM video instead of MP4. Reel saved as WebM.');
+    } catch (err) {
+      if (!(err && err.userFacing)) console.warn('Hushwave: could not make reel', err);
+      showToast(err && err.message ? err.message : 'Could not make the Reel. Try again.');
+      if (recorder && recorder.state && recorder.state !== 'inactive') {
+        try { recorder.stop(); } catch (_) { /* ignore */ }
+      }
+    } finally {
+      if (stream) {
+        stream.getTracks().forEach(function (track) { try { track.stop(); } catch (_) { /* ignore */ } });
+      }
+      if (audioCtx) {
+        try { await audioCtx.close(); } catch (_) { /* ignore */ }
+      }
+      reelBusy = false;
+      if (btn) btn.removeAttribute('aria-busy');
+      if (label) label.textContent = 'Download Reel (MP4)';
+      updateSlideUI();
+    }
+  }
+
+  if (els.reelBtn) els.reelBtn.addEventListener('click', exportReel);
 
   /* ---------- toast ---------- */
 
