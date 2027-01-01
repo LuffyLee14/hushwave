@@ -1266,7 +1266,8 @@ button { color: inherit; }
   cursor: pointer;
   transition: background .15s, color .15s;
 }
-.copy-btn:hover { background: var(--ink); color: var(--acid); }
+.copy-btn:hover:not(:disabled) { background: var(--ink); color: var(--acid); }
+.copy-btn:disabled { opacity: .5; cursor: default; }
 .post-body {
   margin: 0;
   padding: 10px 12px;
@@ -1305,8 +1306,16 @@ button { color: inherit; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 6px 10px;
   margin-bottom: 5px;
+}
+.alt-actions {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
 }
 .alt-name {
   font-family: var(--font-mono);

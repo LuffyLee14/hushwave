@@ -1468,7 +1468,10 @@
       return '<li class="alt-item">' +
         '<div class="alt-head">' +
           '<span class="alt-name"><b>' + pad2(i + 1) + '</b> ' + escapeHtml(name) + '</span>' +
-          '<button class="copy-btn" type="button" data-alt-index="' + i + '" aria-label="Copy alt text for slide ' + (i + 1) + ': ' + escapeHtml(name) + '">Copy alt text</button>' +
+          '<span class="alt-actions">' +
+            '<button class="copy-btn" type="button" data-download-index="' + i + '" aria-label="Download slide ' + (i + 1) + ': ' + escapeHtml(name) + ' as PNG" title="Download slide ' + (i + 1) + ' as PNG">Download PNG</button>' +
+            '<button class="copy-btn" type="button" data-alt-index="' + i + '" aria-label="Copy alt text for slide ' + (i + 1) + ': ' + escapeHtml(name) + '">Copy alt text</button>' +
+          '</span>' +
         '</div>' +
         '<p class="alt-body">' + escapeHtml(text) + '</p>' +
       '</li>';
@@ -1516,12 +1519,28 @@
   }
   if (els.altList) {
     els.altList.addEventListener('click', function (e) {
-      const btn = e.target.closest('button[data-alt-index]');
-      if (!btn) return;
-      const index = Number(btn.dataset.altIndex);
-      const text = postAltTexts[index];
-      if (!text) return;
-      copyPostText(text, 'Alt text for slide ' + (index + 1) + ' copied.');
+      const copyBtn = e.target.closest('button[data-alt-index]');
+      if (copyBtn) {
+        const index = Number(copyBtn.dataset.altIndex);
+        const text = postAltTexts[index];
+        if (!text) return;
+        copyPostText(text, 'Alt text for slide ' + (index + 1) + ' copied.');
+        return;
+      }
+      const dlBtn = e.target.closest('button[data-download-index]');
+      if (!dlBtn || dlBtn.disabled) return;
+      const index = Number(dlBtn.dataset.downloadIndex);
+      dlBtn.disabled = true;
+      (async function () {
+        try {
+          await downloadSlideAt(index);
+        } catch (err) {
+          console.error(err);
+          showToast('Could not save this slide. Try again.');
+        } finally {
+          dlBtn.disabled = false;
+        }
+      })();
     });
   }
 
@@ -1585,29 +1604,35 @@
     return 'hushwave-your-slides-' + f.slug + '.zip';
   }
 
+  async function downloadSlideAt(index) {
+    const count = activeCount();
+    if (index < 0 || index >= count) return;
+    const mode = state.mode;
+    const fmt = currentFormat();
+    let canvas;
+    let filename;
+    if (mode === 'auto') {
+      ensureAutoFresh();
+      canvas = autoCanvases[index];
+      filename = slideFilename(index, fmt);
+    } else {
+      const slide = state.customSlides[index];
+      if (!slide) return;
+      canvas = slide.canvas;
+      filename = customSlideFilename(index, slide, fmt);
+    }
+    const blob = await canvasToBlob(canvas);
+    downloadBlob(blob, filename);
+    showToast('Slide ' + (index + 1) + ' saved as PNG.');
+  }
+
   els.downloadOneBtn.addEventListener('click', async function () {
     const count = activeCount();
     if (count === 0) return;
-    if (state.mode === 'auto') ensureAutoFresh();
     const btn = els.downloadOneBtn;
     btn.disabled = true;
     try {
-      const index = state.slide;
-      const fmt = currentFormat();
-      let canvas;
-      let filename;
-      if (state.mode === 'auto') {
-        canvas = autoCanvases[index];
-        filename = slideFilename(index, fmt);
-      } else {
-        const slide = state.customSlides[index];
-        if (!slide) return;
-        canvas = slide.canvas;
-        filename = customSlideFilename(index, slide, fmt);
-      }
-      const blob = await canvasToBlob(canvas);
-      downloadBlob(blob, filename);
-      showToast('Slide ' + (index + 1) + ' saved as PNG.');
+      await downloadSlideAt(state.slide);
     } catch (err) {
       console.error(err);
       showToast('Could not save this slide. Try again.');
