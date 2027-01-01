@@ -108,6 +108,32 @@
     ember: 'a dark brown background with orange and yellow accents',
     tide: 'a deep green background with mint and yellow accents'
   };
+  const KIT_KEY = 'hushwave-kit-v1';
+
+  function readKit() {
+    try {
+      const raw = window.localStorage.getItem(KIT_KEY);
+      if (!raw) return null;
+      const kit = JSON.parse(raw);
+      return kit && typeof kit === 'object' ? kit : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function writeKit() {
+    try {
+      window.localStorage.setItem(KIT_KEY, JSON.stringify({
+        artist: state.artist,
+        handle: state.handle,
+        line: state.line,
+        paletteId: state.paletteId,
+        formatId: state.formatId
+      }));
+    } catch (_) {
+      /* Storage may be blocked or full. The studio still works. */
+    }
+  }
 
   const state = {
     mode: 'auto',
@@ -135,6 +161,30 @@
     },
     customSlides: []
   };
+
+  const savedKit = readKit();
+  if (savedKit) {
+    if (typeof savedKit.artist === 'string') {
+      state.artist = savedKit.artist.slice(0, 26);
+      els.artistInput.value = state.artist;
+    }
+    if (typeof savedKit.handle === 'string') {
+      state.handle = savedKit.handle.slice(0, 24);
+      els.handleInput.value = state.handle;
+    }
+    if (typeof savedKit.line === 'string') {
+      state.line = savedKit.line.slice(0, 110);
+      els.lineInput.value = state.line;
+    }
+    for (let i = 0; i < H.PALETTES.length; i++) {
+      if (H.PALETTES[i].id === savedKit.paletteId) {
+        state.paletteId = H.PALETTES[i].id;
+        state.artBg = H.PALETTES[i].bg;
+        break;
+      }
+    }
+    if (H.getFormat(savedKit.formatId)) state.formatId = savedKit.formatId;
+  }
 
   /* ---------- canvases ---------- */
 
@@ -220,6 +270,7 @@
     btn.addEventListener('click', function () {
       state.paletteId = p.id;
       syncPaletteUI();
+      writeKit();
       if (!state.artBgTouched) {
         state.artBg = p.bg;
         syncArtBgUI();
@@ -532,6 +583,7 @@
   function setFormat(formatId) {
     if (!H.getFormat(formatId) || formatId === state.formatId) return;
     state.formatId = formatId;
+    writeKit();
     applyFormat();
     const fmt = currentFormat();
     showToast('Size: ' + fmt.short + ' (' + fmt.w + ' × ' + fmt.h + ').');
@@ -557,6 +609,7 @@
     el.addEventListener('input', function () {
       state[pair[1]] = el.value;
       scheduleRender();
+      if (pair[1] === 'artist' || pair[1] === 'line' || pair[1] === 'handle') writeKit();
     });
   });
 
