@@ -48,6 +48,7 @@
     shareLabel: $('shareLabel'),
     copyCaptionBtn: $('copyCaptionBtn'),
     captionText: $('captionText'),
+    resetPostTextBtn: $('resetPostTextBtn'),
     altList: $('altList'),
     postCustomHint: $('postCustomHint'),
     sizeBadge: $('sizeBadge'),
@@ -1069,6 +1070,7 @@
     delete els.customAudioEl.dataset.slideId;
     try { els.customAudioEl.load(); } catch (_) { /* ignore */ }
     state.customSlides.splice(index, 1);
+    delete altDrafts['custom:' + slide.id];
     URL.revokeObjectURL(slide.image.url);
     if (slide.audio && slide.audio.url) URL.revokeObjectURL(slide.audio.url);
     let nextIndex = state.customSlides.findIndex(function (s) { return s.id === currentId; });
@@ -1443,6 +1445,28 @@
   /* ---------- post text helper ---------- */
 
   let postAltTexts = [];
+  let altListKey = '';
+  let captionEdited = false;
+  const altDrafts = {};
+
+  function altSlotKey(index) {
+    if (state.mode === 'custom') {
+      const slide = state.customSlides[index];
+      return slide ? 'custom:' + slide.id : 'custom:missing-' + index;
+    }
+    const info = H.SLIDES[index];
+    return info ? 'auto:' + info.id : 'auto:missing-' + index;
+  }
+
+  function hasAltDraft(key) {
+    return Object.prototype.hasOwnProperty.call(altDrafts, key);
+  }
+
+  function syncResetUI() {
+    if (els.resetPostTextBtn) {
+      els.resetPostTextBtn.hidden = !(captionEdited || Object.keys(altDrafts).length > 0);
+    }
+  }
 
   function postWords(key, fallback) {
     const raw = String(state[key] == null ? '' : state[key]).trim();
@@ -1505,30 +1529,51 @@
     ];
   }
 
-  function updatePostText() {
+  function updatePostText(forceRebuild) {
     if (!els.captionText || !els.altList) return;
-    els.captionText.textContent = buildCaption();
+    if (!captionEdited) els.captionText.value = buildCaption();
     if (els.postCustomHint) els.postCustomHint.hidden = state.mode !== 'custom';
     const alts = buildSlideAlts();
-    postAltTexts = alts;
-    if (!alts.length) {
+    const meta = activeMeta();
+    const entries = alts.map(function (text, i) {
+      const key = altSlotKey(i);
+      const name = meta[i] ? meta[i].name : 'Slide ' + (i + 1);
+      return { key: key, name: name, value: hasAltDraft(key) ? altDrafts[key] : text, index: i };
+    });
+    postAltTexts = entries.map(function (entry) { return entry.value; });
+    const listKey = state.mode + '|' + entries.map(function (entry) { return entry.key; }).join(',');
+    if (!entries.length) {
+      altListKey = listKey;
       els.altList.innerHTML = '<li class="alt-empty">Add images to get alt text for each slide.</li>';
+      syncResetUI();
       return;
     }
-    const meta = activeMeta();
-    els.altList.innerHTML = alts.map(function (text, i) {
-      const name = meta[i] ? meta[i].name : 'Slide ' + (i + 1);
-      return '<li class="alt-item">' +
-        '<div class="alt-head">' +
-          '<span class="alt-name"><b>' + pad2(i + 1) + '</b> ' + escapeHtml(name) + '</span>' +
-          '<span class="alt-actions">' +
-            '<button class="copy-btn" type="button" data-download-index="' + i + '" aria-label="Download slide ' + (i + 1) + ': ' + escapeHtml(name) + ' as PNG" title="Download slide ' + (i + 1) + ' as PNG">Download PNG</button>' +
-            '<button class="copy-btn" type="button" data-alt-index="' + i + '" aria-label="Copy alt text for slide ' + (i + 1) + ': ' + escapeHtml(name) + '">Copy alt text</button>' +
-          '</span>' +
-        '</div>' +
-        '<p class="alt-body">' + escapeHtml(text) + '</p>' +
-      '</li>';
-    }).join('');
+    if (forceRebuild || listKey !== altListKey) {
+      altListKey = listKey;
+      els.altList.innerHTML = entries.map(function (entry) {
+        const i = entry.index;
+        const name = entry.name;
+        return '<li class="alt-item" data-alt-key="' + escapeHtml(entry.key) + '">' +
+          '<div class="alt-head">' +
+            '<span class="alt-name"><b>' + pad2(i + 1) + '</b> ' + escapeHtml(name) + '</span>' +
+            '<span class="alt-actions">' +
+              '<button class="copy-btn" type="button" data-download-index="' + i + '" aria-label="Download slide ' + (i + 1) + ': ' + escapeHtml(name) + ' as PNG" title="Download slide ' + (i + 1) + ' as PNG">Download PNG</button>' +
+              '<button class="copy-btn" type="button" data-alt-index="' + i + '" aria-label="Copy alt text for slide ' + (i + 1) + ': ' + escapeHtml(name) + '">Copy alt text</button>' +
+            '</span>' +
+          '</div>' +
+          '<textarea class="alt-body alt-input" rows="2" data-alt-index="' + i + '" aria-label="Alt text for slide ' + (i + 1) + ': ' + escapeHtml(name) + '">' + escapeHtml(entry.value) + '</textarea>' +
+        '</li>';
+      }).join('');
+    } else {
+      const items = els.altList.querySelectorAll('.alt-item');
+      for (let i = 0; i < entries.length && i < items.length; i++) {
+        const entry = entries[i];
+        if (hasAltDraft(entry.key)) continue;
+        const area = items[i].querySelector('textarea.alt-input');
+        if (area && area.value !== entry.value) area.value = entry.value;
+      }
+    }
+    syncResetUI();
   }
 
   function fallbackCopyText(text) {
@@ -1547,7 +1592,10 @@
   }
 
   async function copyPostText(text, message) {
-    if (!text) return;
+    if (!String(text == null ? '' : text).trim()) {
+      showToast('Nothing to copy. Add some text first.');
+      return;
+    }
     try {
       if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
         await navigator.clipboard.writeText(text);
@@ -1567,16 +1615,38 @@
 
   if (els.copyCaptionBtn) {
     els.copyCaptionBtn.addEventListener('click', function () {
-      copyPostText(buildCaption(), 'Caption copied.');
+      copyPostText(els.captionText ? els.captionText.value : '', 'Caption copied.');
+    });
+  }
+  if (els.captionText) {
+    els.captionText.addEventListener('input', function () {
+      captionEdited = true;
+      syncResetUI();
+    });
+  }
+  if (els.resetPostTextBtn) {
+    els.resetPostTextBtn.addEventListener('click', function () {
+      captionEdited = false;
+      Object.keys(altDrafts).forEach(function (key) { delete altDrafts[key]; });
+      updatePostText(true);
+      showToast('Post text reset.');
     });
   }
   if (els.altList) {
+    els.altList.addEventListener('input', function (e) {
+      const area = e.target.closest('textarea.alt-input');
+      if (!area) return;
+      const index = Number(area.dataset.altIndex);
+      altDrafts[altSlotKey(index)] = area.value;
+      postAltTexts[index] = area.value;
+      syncResetUI();
+    });
     els.altList.addEventListener('click', function (e) {
       const copyBtn = e.target.closest('button[data-alt-index]');
       if (copyBtn) {
         const index = Number(copyBtn.dataset.altIndex);
-        const text = postAltTexts[index];
-        if (!text) return;
+        const area = copyBtn.closest('.alt-item').querySelector('textarea.alt-input');
+        const text = area ? area.value : postAltTexts[index];
         copyPostText(text, 'Alt text for slide ' + (index + 1) + ' copied.');
         return;
       }
