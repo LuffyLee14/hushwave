@@ -1,0 +1,41 @@
+name: Import source
+
+on:
+  push:
+    paths:
+      - ".import-source/url.txt"
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Fetch and unpack source
+        run: |
+          set -euo pipefail
+          url=$(tr -d '\r\n' < .import-source/url.txt)
+          expected=$(tr -d '\r\n' < .import-source/sha256.txt)
+          curl -fsSL "$url" -o /tmp/source.tar.gz
+          echo "$expected  /tmp/source.tar.gz" | sha256sum -c -
+          mkdir -p /tmp/hw-src
+          tar -xzf /tmp/source.tar.gz -C /tmp/hw-src
+          cp -R /tmp/hw-src/src ./src
+          cp -R /tmp/hw-src/scripts ./scripts
+          cp /tmp/hw-src/README.md ./README.md
+          cp /tmp/hw-src/package.json ./package.json
+
+      - name: Commit readable source
+        run: |
+          set -euo pipefail
+          rm -rf .import-source
+          rm -f .github/workflows/import-source.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A src scripts README.md package.json .github/workflows/import-source.yml .import-source
+          git commit -m "Add readable HUSHWAVE source files and rebuild script"
+          git push
