@@ -46,6 +46,10 @@
     downloadOneBtn: $('downloadOneBtn'),
     shareBtn: $('shareBtn'),
     shareLabel: $('shareLabel'),
+    copyCaptionBtn: $('copyCaptionBtn'),
+    captionText: $('captionText'),
+    altList: $('altList'),
+    postCustomHint: $('postCustomHint'),
     sizeBadge: $('sizeBadge'),
     formatCorner: $('formatCorner'),
     customTip: $('customTip'),
@@ -97,6 +101,13 @@
   const ART_DROP_HINT = 'JPG, PNG, WebP or GIF. Shown on slides 1 and 5.';
   const PLAY_ICON = '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5-13-7.5Z"/></svg>';
   const PAUSE_ICON = '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
+  const PALETTE_LOOKS = {
+    volt: 'a near-black background with lime green and coral accents',
+    glow: 'a deep plum background with peach and pink accents',
+    ultra: 'a dark navy background with lavender and cyan accents',
+    ember: 'a dark brown background with orange and yellow accents',
+    tide: 'a deep green background with mint and yellow accents'
+  };
 
   const state = {
     mode: 'auto',
@@ -410,6 +421,7 @@
   function refreshAutoView() {
     copyToPreview();
     refreshThumbs();
+    updatePostText();
   }
 
   function drawAll() {
@@ -486,6 +498,7 @@
     updateSourceUI();
     copyToPreview();
     updateSlideUI();
+    updatePostText();
     if (mode === 'custom') loadCustomAudioForSlide(false);
     else updateCustomPlayerUI();
   }
@@ -919,6 +932,7 @@
     else state.slide = Math.min(state.slide, count - 1);
     updateModeUI();
     renderCustomList();
+    updatePostText();
     if (state.mode !== 'custom') return;
     buildFilmstrip();
     refreshThumbs();
@@ -1372,6 +1386,144 @@
     setArtBg(palette.bg, false);
     if (state.mode === 'auto') renderNow();
   });
+
+  /* ---------- post text helper ---------- */
+
+  let postAltTexts = [];
+
+  function postWords(key, fallback) {
+    const raw = String(state[key] == null ? '' : state[key]).trim();
+    return raw || fallback;
+  }
+
+  function quoteText(value) {
+    return '\u201C' + value + '\u201D';
+  }
+
+  function paletteLookText() {
+    if (state.coverArt && state.artBgTouched) return 'a custom background colour';
+    return PALETTE_LOOKS[state.paletteId] || 'a dark background with bright accents';
+  }
+
+  function buildCaption() {
+    const artist = postWords('artist', 'Your Name');
+    const title = postWords('title', 'Untitled Track');
+    const line = postWords('line', 'Made for headphones and empty rooms.');
+    const release = postWords('release', 'Out Now');
+    const handle = postWords('handle', '');
+    return [
+      title + ' \u2014 ' + artist,
+      line,
+      release + (handle ? ' \u00B7 ' + handle : '')
+    ].join('\n');
+  }
+
+  function buildSlideAlts() {
+    if (state.mode === 'custom') {
+      return state.customSlides.map(function (slide, i) {
+        return 'Slide ' + (i + 1) + ': uploaded image, file name ' + quoteText(slide.fileName) + '.';
+      });
+    }
+
+    const artist = postWords('artist', 'Your Name');
+    const title = postWords('title', 'Untitled Track');
+    const line = postWords('line', 'Made for headphones and empty rooms.');
+    const release = postWords('release', 'Out Now');
+    const handle = postWords('handle', '');
+    const handlePart = handle ? ', the handle ' + handle : '';
+    const look = paletteLookText();
+    const a = state.audio || {};
+    const duration = H.formatDuration(a.duration);
+    const sampleRate = (Number(a.sampleRate) / 1000).toFixed(1) + ' kHz';
+    const channels = Number(a.channels) === 1 ? 'mono' : 'stereo';
+    const source = String(a.source || 'AUDIO').toUpperCase();
+    const hasArt = !!state.coverArt;
+
+    return [
+      hasArt
+        ? 'Slide 1, cover: square cover art image in the centre on ' + look + ', the title ' + quoteText(title) + ' in large type, the artist name ' + quoteText(artist) + handlePart + ', and a swipe cue.'
+        : 'Slide 1, cover: a sunburst disc with waveform rays on ' + look + ', the title ' + quoteText(title) + ' in large type, the artist name ' + quoteText(artist) + handlePart + ', and a swipe cue.',
+      'Slide 2, waveform: a stylised waveform on a bright accent-coloured background, with \u201CNow playing\u201D, the duration ' + duration + ', the title ' + quoteText(title) + ', the artist name ' + quoteText(artist) + handlePart + ', and a swipe cue.',
+      'Slide 3, quiet line: the quote ' + quoteText(line) + ' in large italic serif type, with a small waveform, the track title ' + quoteText(title) + ', the artist name ' + quoteText(artist) + handlePart + ', and a swipe cue.',
+      'Slide 4, track notes: a waveform and track facts for ' + quoteText(title) + ' by ' + quoteText(artist) + ': duration ' + duration + ', sample rate ' + sampleRate + ', ' + channels + ', source ' + source + handlePart + '.',
+      hasArt
+        ? 'Slide 5, out now: square cover art image at the top on ' + look + ', the artist name ' + quoteText(artist) + ', ' + quoteText(release) + ' in large type, a \u201CStreaming everywhere / link in bio\u201D label' + handlePart + ', and a save and share cue.'
+        : 'Slide 5, out now: ' + quoteText(release) + ' in large type on a bright accent-coloured background with ring outlines, the artist name ' + quoteText(artist) + ', a \u201CStreaming everywhere / link in bio\u201D label' + handlePart + ', and a save and share cue.'
+    ];
+  }
+
+  function updatePostText() {
+    if (!els.captionText || !els.altList) return;
+    els.captionText.textContent = buildCaption();
+    if (els.postCustomHint) els.postCustomHint.hidden = state.mode !== 'custom';
+    const alts = buildSlideAlts();
+    postAltTexts = alts;
+    if (!alts.length) {
+      els.altList.innerHTML = '<li class="alt-empty">Add images to get alt text for each slide.</li>';
+      return;
+    }
+    const meta = activeMeta();
+    els.altList.innerHTML = alts.map(function (text, i) {
+      const name = meta[i] ? meta[i].name : 'Slide ' + (i + 1);
+      return '<li class="alt-item">' +
+        '<div class="alt-head">' +
+          '<span class="alt-name"><b>' + pad2(i + 1) + '</b> ' + escapeHtml(name) + '</span>' +
+          '<button class="copy-btn" type="button" data-alt-index="' + i + '" aria-label="Copy alt text for slide ' + (i + 1) + ': ' + escapeHtml(name) + '">Copy alt text</button>' +
+        '</div>' +
+        '<p class="alt-body">' + escapeHtml(text) + '</p>' +
+      '</li>';
+    }).join('');
+  }
+
+  function fallbackCopyText(text) {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.top = '-1000px';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
+    area.remove();
+    if (!ok) throw new Error('Copy failed');
+  }
+
+  async function copyPostText(text, message) {
+    if (!text) return;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        fallbackCopyText(text);
+      }
+      showToast(message);
+    } catch (_) {
+      try {
+        fallbackCopyText(text);
+        showToast(message);
+      } catch (__) {
+        showToast('Could not copy. Select the text and copy it.');
+      }
+    }
+  }
+
+  if (els.copyCaptionBtn) {
+    els.copyCaptionBtn.addEventListener('click', function () {
+      copyPostText(buildCaption(), 'Caption copied.');
+    });
+  }
+  if (els.altList) {
+    els.altList.addEventListener('click', function (e) {
+      const btn = e.target.closest('button[data-alt-index]');
+      if (!btn) return;
+      const index = Number(btn.dataset.altIndex);
+      const text = postAltTexts[index];
+      if (!text) return;
+      copyPostText(text, 'Alt text for slide ' + (index + 1) + ' copied.');
+    });
+  }
 
   /* ---------- downloads ---------- */
 

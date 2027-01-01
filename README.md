@@ -1,6 +1,6 @@
 # HUSHWAVE
 
-HUSHWAVE is an Instagram slide studio for shy electronic artists. It turns a track into five slides, or lets you use your own images and sound. Add cover art, pick 4:5, 9:16 or 1:1, share a slide, or download one ZIP. Files stay in the browser.
+HUSHWAVE is an Instagram slide studio for shy electronic artists. It turns a track into five slides, or lets you use your own images and sound. Add cover art, pick 4:5, 9:16 or 1:1, copy the caption and each slide's alt text, share a slide, or download one ZIP. Files stay in the browser.
 
 Live site: https://luffylee14.github.io/hushwave/
 
@@ -11,7 +11,7 @@ The readable source is in `src/`:
 - `index.html` – page structure and text
 - `styles.css` – layout and visual style
 - `render.js` – slide drawing for all three sizes and cover art
-- `app.js` – upload, controls, share and download logic
+- `app.js` – upload, controls, post text helper, share and download logic
 - `zip.js` – ZIP file writer
 - `favicon.svg` – site icon
 - `server.ts` – small local preview server
