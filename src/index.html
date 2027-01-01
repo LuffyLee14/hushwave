@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HUSHWAVE — Instagram slides for shy electronic artists</title>
+<meta name="description" content="Turn your track into Instagram slides in 4:5, 9:16 or 1:1. Add cover art, your own photos and sound. Download one ZIP. Your files stay in your browser.">
+<link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<a class="skip-link" href="#studio">Skip to studio</a>
+
+<header class="site-header">
+  <a class="brand" href="#" aria-label="HUSHWAVE home">
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 36 36" width="34" height="34"><circle cx="18" cy="18" r="18" fill="#121310"/><path d="M9 19v-2M13 22.5V13.5M17 25.5V10.5M21 21v-6M25 23.5v-11M29 19v-2" stroke="#D8FF45" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </span>
+    <span class="brand-word">HUSHWAVE</span>
+  </a>
+  <p class="brand-tag">Instagram carousel studio <span>/</span> for shy electronic artists</p>
+  <div class="privacy-chip">
+    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+    <span>AUDIO STAYS IN YOUR BROWSER</span>
+  </div>
+</header>
+
+<main class="page">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <p class="eyebrow"><span class="dot" aria-hidden="true"></span> NO FACE. NO UPLOAD. NO FUSS.</p>
+      <h1 id="hero-title">Loud music.<br><span class="quiet">Quiet artist.</span></h1>
+    </div>
+    <div class="hero-side">
+      <p>Drop a track for five quick slides. Add cover art, pick a size and save one ZIP. Or upload your own images with sound. No account. No pressure.</p>
+      <dl class="specs">
+        <div><dt>Slides</dt><dd>5–15</dd></div>
+        <div><dt>Sizes</dt><dd>4:5 · 9:16 · 1:1</dd></div>
+        <div><dt>Format</dt><dd>PNG + ZIP</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <div class="mode-bar">
+    <div class="mode-tabs" role="group" aria-label="Carousel type">
+      <button id="modeAuto" class="mode-tab" type="button" aria-pressed="true" aria-controls="autoStudio">Auto slides <span>5</span></button>
+      <button id="modeCustom" class="mode-tab" type="button" aria-pressed="false" aria-controls="customStudio">Your own slides <span id="customTabCount">0</span></button>
+    </div>
+    <p id="modeHint" class="mode-hint">Five quick slides drawn from your track.</p>
+  </div>
+
+  <section class="workspace" id="studio" aria-label="Slide studio">
+    <aside class="studio-panel" aria-label="Slide settings">
+      <div id="autoStudio">
+      <div class="panel-head">
+        <span class="panel-kicker">THE STUDIO</span>
+        <span class="panel-note">Audio never leaves this device</span>
+      </div>
+
+      <section class="step" aria-labelledby="step-track">
+        <div class="step-head"><span class="step-no">01</span><h2 id="step-track">Your track</h2></div>
+        <div id="uploadArea" class="upload-area">
+          <input id="fileInput" class="visually-hidden" type="file" tabindex="-1" aria-hidden="true" accept="audio/*,.mp3,.wav,.m4a,.ogg,.aac,.flac,.opus">
+          <button id="dropzone" class="dropzone" type="button" aria-describedby="dropHint">
+            <span class="drop-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+            </span>
+            <span class="drop-text">
+              <strong id="dropTitle">Drop your track here</strong>
+              <span id="dropHint">or click to browse — MP3, WAV, M4A, OGG</span>
+            </span>
+            <span class="drop-plus" aria-hidden="true">+</span>
+          </button>
+
+          <div id="trackCard" class="track-card" hidden>
+            <div class="track-top">
+              <span class="track-art" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 11v2M8 14V10M12 17V7M16 13v-2M20 12v0"/></svg>
+              </span>
+              <div class="track-meta">
+                <strong id="trackName">—</strong>
+                <span id="trackFacts">—</span>
+              </div>
+              <button id="replaceBtn" class="text-btn light" type="button">Replace</button>
+            </div>
+            <div class="player">
+              <button id="playBtn" class="play-btn" type="button" aria-label="Play track">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5-13-7.5Z"/></svg>
+              </button>
+              <div class="progress" aria-hidden="true"><span id="progressFill" class="progress-fill"></span></div>
+              <span id="playerTime" class="player-time">0:00 / 0:00</span>
+            </div>
+          </div>
+        </div>
+        <p id="uploadError" class="error-msg" role="alert" hidden></p>
+      </section>
+
+      <section class="step" aria-labelledby="step-words">
+        <div class="step-head"><span class="step-no">02</span><h2 id="step-words">Your words</h2></div>
+        <div class="fields">
+          <label class="field">
+            <span>Artist name</span>
+            <input id="artistInput" type="text" value="Your Name" maxlength="26" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="field">
+            <span>Track title</span>
+            <input id="titleInput" type="text" value="Soft Static" maxlength="40" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="field field-wide">
+            <span>Quiet line <em>— shown on slide 3</em></span>
+            <textarea id="lineInput" rows="2" maxlength="110" spellcheck="false">Made for headphones and empty rooms.</textarea>
+          </label>
+          <label class="field">
+            <span>Release line</span>
+            <input id="releaseInput" type="text" value="Out Now" maxlength="24" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="field">
+            <span>Handle</span>
+            <input id="handleInput" type="text" value="@yourhandle" maxlength="24" autocomplete="off" spellcheck="false">
+          </label>
+        </div>
+      </section>
+
+      <section class="step" aria-labelledby="step-art">
+        <div class="step-head">
+          <span class="step-no">03</span><h2 id="step-art">Cover art</h2>
+          <span class="step-meta">Optional</span>
+        </div>
+        <input id="artInput" class="visually-hidden" type="file" tabindex="-1" aria-hidden="true" accept="image/jpeg,image/png,image/webp,image/avif,image/gif">
+        <button id="artDropzone" class="dropzone" type="button" aria-describedby="artHint">
+          <span class="drop-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 15-5-5-9 9"/></svg>
+          </span>
+          <span class="drop-text">
+            <strong id="artDropTitle">Add cover art</strong>
+            <span id="artHint">JPG, PNG, WebP or GIF. Shown on slides 1 and 5.</span>
+          </span>
+          <span class="drop-plus" aria-hidden="true">+</span>
+        </button>
+        <div id="artCard" class="art-card" hidden>
+          <span class="art-thumb-wrap"><img id="artThumb" class="art-thumb" alt=""></span>
+          <div class="art-meta">
+            <strong id="artName">—</strong>
+            <span>On the cover and last slide</span>
+          </div>
+          <div class="art-card-actions">
+            <button id="artReplaceBtn" class="text-btn" type="button">Replace</button>
+            <button id="artRemoveBtn" class="text-btn" type="button">Remove</button>
+          </div>
+        </div>
+        <div class="art-bg-row">
+          <span class="art-color-label" id="artBgLabel">Background colour</span>
+          <div class="art-color-controls">
+            <label class="art-color-input" for="artBgInput">
+              <input id="artBgInput" type="color" value="#0c0d0a" aria-labelledby="artBgLabel">
+              <span id="artBgHex" class="art-color-hex">#0C0D0A</span>
+            </label>
+            <button id="artBgReset" class="text-btn" type="button">Match palette</button>
+          </div>
+        </div>
+        <p class="field-hint">Used on the cover and last slide when you add art.</p>
+        <p id="artError" class="error-msg" role="alert" hidden></p>
+      </section>
+
+      <section class="step last" aria-labelledby="step-look">
+        <div class="step-head">
+          <span class="step-no">04</span><h2 id="step-look">The look</h2>
+          <button id="shuffleBtn" class="text-btn" type="button" title="Switch artwork variation">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 18h3.5a5 5 0 0 0 4-2l5-8a5 5 0 0 1 4-2H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h3.5a5 5 0 0 1 4 2l.6 1"/><path d="M14.9 15a5 5 0 0 0 4 3H22"/><path d="m18 14 4 4-4 4"/></svg>
+            Shuffle art
+          </button>
+        </div>
+        <div id="paletteGrid" class="palette-grid" role="group" aria-label="Colour palette"></div>
+      </section>
+      </div>
+
+      <div id="customStudio" hidden>
+        <div class="panel-head">
+          <span class="panel-kicker">YOUR OWN SLIDES</span>
+          <span class="panel-note">Images stay in your browser</span>
+        </div>
+
+        <section class="step" aria-labelledby="step-images">
+          <div class="step-head">
+            <span class="step-no">01</span><h2 id="step-images">Add images</h2>
+            <span id="customMax" class="step-meta">0 / 15</span>
+          </div>
+          <input id="imageInput" class="visually-hidden" type="file" tabindex="-1" aria-hidden="true" accept="image/jpeg,image/png,image/webp,image/avif,image/gif" multiple>
+          <input id="slideAudioInput" class="visually-hidden" type="file" tabindex="-1" aria-hidden="true" accept="audio/wav,audio/mpeg,audio/x-wav,audio/mp3,.wav,.mp3">
+          <button id="imageDropzone" class="dropzone" type="button" aria-describedby="imageDropHint">
+            <span class="drop-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 15-5-5-9 9"/></svg>
+            </span>
+            <span class="drop-text">
+              <strong id="imageDropTitle">Drop your images here</strong>
+              <span id="imageDropHint">or click to browse — JPG, PNG, WebP, GIF. Add many at once.</span>
+            </span>
+            <span class="drop-plus" aria-hidden="true">+</span>
+          </button>
+          <p id="customError" class="error-msg" role="alert" hidden></p>
+        </section>
+
+        <section class="step last" aria-labelledby="step-sounds">
+          <div class="step-head"><span class="step-no">02</span><h2 id="step-sounds">Add a sound to each</h2></div>
+          <div id="customList" class="custom-list"></div>
+          <p id="customTip" class="custom-tip">Slides crop to 4:5 (1080 × 1350). Each slide can play its own WAV or MP3. Up to 15 slides.</p>
+        </section>
+      </div>
+    </aside>
+
+    <section class="preview-col" aria-labelledby="preview-title">
+      <div class="preview-head">
+        <div>
+          <div class="step-head"><span id="previewStepNo" class="step-no">05</span><h2 id="preview-title">Your carousel</h2></div>
+          <p class="preview-sub" id="previewSub">Demo preview. Upload your track to make it yours.</p>
+        </div>
+        <div class="preview-badges">
+          <span id="sourceBadge" class="badge demo">DEMO PREVIEW</span>
+          <span id="sizeBadge" class="badge outline">1080 × 1350</span>
+        </div>
+      </div>
+
+      <div class="format-bar" role="group" aria-label="Export size">
+        <span class="format-label">Export size</span>
+        <div class="format-options">
+          <button class="format-btn" type="button" data-format="4x5" aria-pressed="true"><strong>4:5</strong><span>1080 × 1350 · Post</span></button>
+          <button class="format-btn" type="button" data-format="9x16" aria-pressed="false"><strong>9:16</strong><span>1080 × 1920 · Story / Reel</span></button>
+          <button class="format-btn" type="button" data-format="1x1" aria-pressed="false"><strong>1:1</strong><span>1080 × 1080 · Feed</span></button>
+        </div>
+      </div>
+
+      <div class="stage" id="stage">
+        <span class="stage-corner tl" aria-hidden="true">PREVIEW</span>
+        <span id="formatCorner" class="stage-corner br" aria-hidden="true">4:5</span>
+        <div class="stage-row">
+          <button id="prevBtn" class="arrow-btn" type="button" aria-label="Previous slide">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>
+          </button>
+          <div class="canvas-wrap">
+            <canvas id="previewCanvas" width="1080" height="1350" role="img" aria-label="Slide 1 preview: Cover"></canvas>
+          </div>
+          <button id="nextBtn" class="arrow-btn" type="button" aria-label="Next slide">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+          </button>
+        </div>
+        <div id="customPlayer" class="stage-player" hidden>
+          <button id="customPlayBtn" class="stage-play" type="button" aria-label="Play slide sound" disabled>
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5-13-7.5Z"/></svg>
+          </button>
+          <div class="stage-player-info">
+            <span id="customAudioName" class="stage-audio-name">No sound on this slide</span>
+            <div class="stage-progress" aria-hidden="true"><span id="customProgressFill" class="stage-progress-fill"></span></div>
+          </div>
+          <span id="customTime" class="stage-time">0:00 / 0:00</span>
+        </div>
+        <div class="stage-caption">
+          <span id="slideName" class="slide-name">Cover</span>
+          <span class="slide-count"><span id="slideIndex">01</span> / <span id="slideTotal">05</span></span>
+        </div>
+      </div>
+
+      <div class="preview-footer">
+        <div id="filmstrip" class="filmstrip" role="group" aria-label="All slides"></div>
+        <div class="actions">
+          <button id="shareBtn" class="btn primary" type="button" title="Share the current slide. On a phone, pick Instagram or your photo album.">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m8 7 4-4 4 4"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7"/></svg>
+            <span id="shareLabel">Share to Instagram / Photos</span>
+          </button>
+          <button id="downloadAllBtn" class="btn ghost" type="button" title="Download all slides as one ZIP file">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg>
+            <span id="downloadAllLabel">Download ZIP (5)</span>
+          </button>
+          <button id="downloadOneBtn" class="btn ghost" type="button">This slide</button>
+        </div>
+      </div>
+    </section>
+  </section>
+
+  <footer class="site-footer">
+    <p>No uploads. No accounts. No face required.</p>
+    <p class="footer-mono">HUSHWAVE / MADE FOR THE QUIET ONES</p>
+  </footer>
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<audio id="audioEl" preload="metadata"></audio>
+<audio id="customAudioEl" preload="metadata"></audio>
+<script src="./zip.js"></script>
+<script src="./render.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
