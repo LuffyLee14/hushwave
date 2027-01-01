@@ -15,7 +15,8 @@
 (async function () {
   var loadEl = document.getElementById('hw-load');
   try {
-    var names = ["site.bin.0","site.bin.1","site.bin.2","site.bin.3","site.bin.4"];
+    var names = [];
+    for (var n = 0; n < 24; n++) names.push("site.bin." + n);
     var parts = await Promise.all(names.map(function (name) {
       return fetch('./' + name).then(function (res) {
         if (!res.ok) throw new Error('Site part not found: ' + name);
